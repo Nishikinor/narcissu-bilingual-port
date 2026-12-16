@@ -1,0 +1,13 @@
+{
+  "name": "narcissu-modern",
+  "version": "1.0.0",
+  "description": "Modern HiDPI 60/120fps literary visual novel player for Steam Narcissu 1st & 2nd",
+  "main": "server.js",
+  "scripts": {
+    "build": "node lib/compiler.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "seek-bzip": "^1.0.5"
+  }
+}

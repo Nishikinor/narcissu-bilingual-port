@@ -1,0 +1,12 @@
+# Runtime & Dependencies
+node_modules/
+runtime/
+
+# Generated / User-local data & Third-party assets (never committed to source tree)
+data/story.json
+data/nar01.mp4
+data/cn_0.utf
+saves/
+*.log
+.DS_Store
+Thumbs.db
