@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>narcissu · 水仙 1st &amp; Side 2nd 双语移植版</title>
+  <link rel="stylesheet" href="/fonts.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="font-serif grain-on">
+
+  <!-- ===================== FIRST-RUN SETUP SCREEN (Only shown if Steam dir not auto-detected) ===================== -->
+  <section id="setup-screen" class="screen" aria-label="游戏目录引导">
+    <div class="setup-shell">
+      <div class="narcissu-logo" aria-label="narcissu ナルキッソス">
+        <span class="logo-kana" lang="ja">ナルキッソス</span>
+        <div class="logo-wordmark">
+          <span class="logo-box">n</span><span class="logo-plain">arcis</span><span class="logo-box">s</span><span class="logo-plain">u</span>
+        </div>
+        <div class="logo-underline"></div>
+      </div>
+      <p class="setup-desc">
+        未自动找到 Steam《Narcissu 1st &amp; 2nd》游戏目录。<br />
+        请在 Steam 免费下载该游戏后，选择包含 <code>arc.nsa</code> 与 <code>0.utf</code> 的 <code>narcissu2</code> 文件夹：
+      </p>
+      <div class="setup-input-row">
+        <input id="setup-dir-input" type="text" placeholder="例如：D:\SteamLibrary\steamapps\common\narcissu2" />
+        <button id="btn-setup-browse" class="setup-btn">浏览文件夹…</button>
+      </div>
+      <div id="setup-error" class="setup-error hidden"></div>
+      <div class="setup-actions">
+        <button id="btn-setup-confirm" class="setup-btn primary">载入并启动游戏</button>
+      </div>
+      <p class="setup-foot">本程序为免费同人双语移植版，不修改原游戏任何文件。<br />原作：Stage-Nana · 简体中文汉化：Key Fans Club</p>
+    </div>
+  </section>
+
+  <!-- ===================== TITLE SCREEN (Luminous Pure White · Homage to Original) ===================== -->
+  <section id="title-screen" class="screen active" aria-label="标题界面">
+    <!-- Original Setsumi-on-railing illustration seamlessly blended on pure white canvas -->
+    <div class="title-art-layer" aria-hidden="true">
+      <div class="title-art-wrap">
+        <img id="title-char-img" alt="" />
+      </div>
+      <div class="title-sky-wash"></div>
+    </div>
+
+    <div class="title-layout">
+      <div class="title-left">
+        <!-- Crisp vector homage to the iconic Stage-Nana "narcissu" logo -->
+        <header class="brand-block">
+          <div class="narcissu-logo" aria-label="narcissu ナルキッソス">
+            <span class="logo-kana" lang="ja">ナルキッソス</span>
+            <div class="logo-wordmark">
+              <span class="logo-box">n</span><span class="logo-plain">arcis</span><span class="logo-box">s</span><span class="logo-plain">u</span>
+            </div>
+            <div class="logo-underline"></div>
+          </div>
+          <div class="logo-credit">PRODUCED BY STAGE-NANA 2005–2007 · BILINGUAL PORT</div>
+        </header>
+
+        <!-- Classic Galgame translucent pale-silver horizontal ribbon menu -->
+        <nav class="vn-title-menu" aria-label="主菜单">
+          <button id="btn-continue" class="vn-ribbon-btn is-continue hidden">
+            <span class="rb-en">CONTINUE</span>
+            <span class="rb-zh">继续阅读</span>
+            <span id="continue-meta" class="rb-sub"></span>
+          </button>
+
+          <button class="vn-ribbon-btn" data-start-work="narc1">
+            <span class="rb-en">NARCISSU 1ST</span>
+            <span class="rb-zh">水仙 1st</span>
+            <span class="rb-tag">· 推荐首玩</span>
+          </button>
+
+          <button class="vn-ribbon-btn" data-start-work="narc2">
+            <span class="rb-en">SIDE 2ND</span>
+            <span class="rb-zh">水仙 Side 2nd</span>
+          </button>
+
+          <button class="vn-ribbon-btn" data-start-work="epilogue">
+            <span class="rb-en">EPILOGUE</span>
+            <span class="rb-zh">终章 · ７楼</span>
+          </button>
+
+          <div class="vn-menu-gap"></div>
+
+          <button id="btn-title-chapters" class="vn-ribbon-btn is-secondary">
+            <span class="rb-en">CHAPTERS</span>
+            <span class="rb-zh">章节目录</span>
+          </button>
+
+          <button id="btn-title-load" class="vn-ribbon-btn is-secondary">
+            <span class="rb-en">LOAD</span>
+            <span class="rb-zh">读取存档</span>
+          </button>
+
+          <button id="btn-title-settings" class="vn-ribbon-btn is-secondary">
+            <span class="rb-en">CONFIG</span>
+            <span class="rb-zh">系统设置</span>
+          </button>
+
+          <button id="btn-title-exit" class="vn-ribbon-btn is-secondary">
+            <span class="rb-en">EXIT</span>
+            <span class="rb-zh">退出游戏</span>
+          </button>
+        </nav>
+
+        <footer class="title-quickbar">
+          <button id="pill-title-lang" class="title-quiet-link" title="切换显示语言"></button>
+          <span class="quiet-sep">/</span>
+          <button id="pill-title-voice" class="title-quiet-link" title="切换配音模式"></button>
+          <span class="quiet-sep">/</span>
+          <button id="pill-title-bgm" class="title-quiet-link" title="开启或关闭标题钢琴曲">标题音乐 · 关</button>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== READER STAGE (Pure Black Cinema-Slit Visual Novel) ===================== -->
+  <main id="reader-screen" class="screen" aria-label="视觉小说阅读界面">
+    <div id="stage-click-zone" class="stage-container">
+      <div id="stage-media" class="stage-media">
+        <img id="bg-a" class="bg-layer active" alt="" decoding="async" />
+        <img id="bg-b" class="bg-layer" alt="" decoding="async" />
+        <div id="bg-veil" class="bg-veil"></div>
+        <div class="cinema-feather" aria-hidden="true"></div>
+      </div>
+
+      <!-- Optional subtle film texture -->
+      <div class="grain-overlay" aria-hidden="true"></div>
+
+      <!-- Subtle top-left chapter watermark -->
+      <div id="hud-top" class="hud-bar hud-top">
+        <span id="hud-chapter-label" class="hud-chapter"></span>
+        <span id="hud-page-counter" class="hud-counter"></span>
+      </div>
+
+      <!-- Classic minimalist Galgame dialogue stage (clean DOM for Yomitan) -->
+      <div id="text-stage" class="text-stage">
+        <div id="text-inner" class="text-inner">
+          <div class="vn-rule-top" aria-hidden="true"></div>
+          <div id="speaker-tag" class="speaker-tag hidden"></div>
+          <div id="text-blocks" class="text-blocks">
+            <p id="text-jp" class="line-jp" lang="ja"></p>
+            <p id="text-cn" class="line-cn" lang="zh-CN"></p>
+          </div>
+          <!-- Narcissu-inspired geometric diamond page-wait cursor -->
+          <span id="page-cursor" class="page-cursor hidden" aria-hidden="true">
+            <svg viewBox="0 0 14 14" width="12" height="12">
+              <polygon points="7,1 13,7 7,13 1,7" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <polygon points="7,4.2 9.8,7 7,9.8 4.2,7" fill="currentColor"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Classic understated Galgame quick-menu text strip (auto-hides on idle) -->
+      <nav id="hud-bottom" class="hud-bar hud-bottom" aria-label="快捷菜单">
+        <button id="btn-saveload" class="vn-cmd-btn" title="存档与读档 (S)"><em>Save</em> 存档</button>
+        <button id="btn-backlog" class="vn-cmd-btn" title="历史回看 (B / 滚轮上)"><em>Log</em> 回看</button>
+        <button id="btn-replay" class="vn-cmd-btn" title="重播当前语音 (R)"><em>Voice</em> 语音</button>
+        <button id="btn-auto" class="vn-cmd-btn" title="自动阅读 (A)"><em>Auto</em> 自动</button>
+        <button id="btn-skip" class="vn-cmd-btn" title="按住快进 (Ctrl)"><em>Skip</em> 快进</button>
+        <button id="btn-lang" class="vn-cmd-btn" title="切换显示语言 (L)">双语</button>
+        <button id="btn-chapters" class="vn-cmd-btn" title="章节目录"><em>Chapter</em> 目录</button>
+        <button id="btn-settings" class="vn-cmd-btn" title="系统设置 (Esc)"><em>Config</em> 设置</button>
+        <button id="btn-home" class="vn-cmd-btn" title="返回标题画面"><em>Title</em> 标题</button>
+      </nav>
+
+      <!-- Ultra-thin chapter progress line -->
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Video overlay for Side 2nd OP -->
+    <div id="video-overlay" class="video-overlay hidden">
+      <video id="op-video" playsinline></video>
+      <button id="btn-skip-video" class="vn-outline-btn skip-video-btn">Skip · 跳过片头 (Esc)</button>
+    </div>
+
+    <!-- Chapter transition intertitle -->
+    <div id="chapter-toast" class="chapter-toast hidden" aria-hidden="true">
+      <div id="chapter-toast-work" class="ct-work"></div>
+      <div id="chapter-toast-title" class="ct-title"></div>
+      <div id="chapter-toast-sub" class="ct-sub"></div>
+    </div>
+  </main>
+
+  <!-- ===================== FULL-SCREEN BACKLOG (Midnight Blue Veil) ===================== -->
+  <aside id="modal-backlog" class="vn-screen-modal modal-backlog-theme hidden" role="dialog" aria-label="历史回看">
+    <div class="vn-modal-inner">
+      <header class="vn-screen-header">
+        <h2 class="vn-screen-title"><em>Backlog</em> <span>历史回看</span></h2>
+        <div class="vn-header-rule"></div>
+        <span class="vn-header-note">点击 ♪ 重播语音 · 点击 ↺ 回到该句继续阅读</span>
+      </header>
+
+      <div id="backlog-list" class="backlog-list"></div>
+
+      <footer class="vn-screen-footer">
+        <div class="vn-footer-double-rule"></div>
+        <div class="vn-footer-actions">
+          <button class="vn-return-link" data-close-modal="modal-backlog"><em>Return</em> · 返回</button>
+        </div>
+      </footer>
+    </div>
+  </aside>
+
+  <!-- ===================== FULL-SCREEN CHAPTER SELECT (Original Blue-Sky Cinema Band Homage) ===================== -->
+  <aside id="modal-chapters" class="vn-screen-modal modal-chapters-theme hidden" role="dialog" aria-label="章节目录">
+    <div class="chapters-cinema-band">
+      <div class="chapters-band-bg" aria-hidden="true"></div>
+      <div class="chapters-band-inner">
+        <div class="chapters-left-col">
+          <div class="band-brand">
+            <span class="band-kana" lang="ja">ナルキッソス</span>
+            <div class="band-mini-logo">
+              <span class="logo-box sm">n</span><span>arcis</span><span class="logo-box sm">s</span><span>u</span>
+            </div>
+            <div class="band-sub">CHAPTER SELECT</div>
+          </div>
+
+          <nav class="chapters-tabs" id="chapter-tabs" aria-label="篇章切换">
+            <button class="chap-tab active" data-work-tab="narc1">
+              <span class="ct-en">Narcissu 1st</span>
+              <span class="ct-zh">水仙 1st · 9 章</span>
+            </button>
+            <button class="chap-tab" data-work-tab="narc2">
+              <span class="ct-en">Side 2nd</span>
+              <span class="ct-zh">水仙 2nd · 19 章</span>
+            </button>
+            <button class="chap-tab" data-work-tab="epilogue">
+              <span class="ct-en">Epilogue</span>
+              <span class="ct-zh">终章 ７楼 · 1 章</span>
+            </button>
+          </nav>
+
+          <div class="chapters-left-foot">
+            <button class="vn-return-link on-sky" data-close-modal="modal-chapters"><em>Return</em> · 返回</button>
+          </div>
+        </div>
+
+        <div class="chapters-right-col">
+          <div id="chapter-grid" class="chapter-grid"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================== FULL-SCREEN SAVE / LOAD (Original Deep Azure Ocean Homage) ===================== -->
+  <aside id="modal-saves" class="vn-screen-modal modal-saves-theme hidden" role="dialog" aria-label="存档与读档">
+    <div class="vn-backdrop-art saves-art" aria-hidden="true"></div>
+    <div class="vn-scanlines" aria-hidden="true"></div>
+    <div class="vn-modal-inner">
+      <header class="vn-screen-header">
+        <h2 class="vn-screen-title"><em>Save / Load</em> <span>存档与读档</span></h2>
+        <div class="vn-header-rule"></div>
+        <span class="vn-header-note">本地持久化 · saves/profile.json</span>
+      </header>
+
+      <div id="saves-list" class="saves-list"></div>
+
+      <footer class="vn-screen-footer">
+        <div class="vn-footer-double-rule"></div>
+        <div class="vn-footer-actions">
+          <button class="vn-return-link" data-close-modal="modal-saves"><em>Return</em> · 返回</button>
+        </div>
+      </footer>
+    </div>
+  </aside>
+
+  <!-- ===================== FULL-SCREEN CONFIGURATION (Original Chapel / Outlined-Bar Homage) ===================== -->
+  <aside id="modal-settings" class="vn-screen-modal modal-config-theme hidden" role="dialog" aria-label="系统设置">
+    <div class="vn-backdrop-art config-art" aria-hidden="true"></div>
+    <div class="vn-scanlines" aria-hidden="true"></div>
+    <div class="vn-modal-inner">
+      <header class="vn-screen-header">
+        <h2 class="vn-screen-title"><em>Configuration</em> <span>系统设置</span></h2>
+        <div class="vn-header-rule"></div>
+      </header>
+
+      <div class="config-body">
+        <div class="config-row">
+          <div class="config-label">语言显示模式 <small>快捷键 L</small></div>
+          <div class="vn-choice-group" id="set-lang-mode">
+            <button data-val="bilingual">中日双语</button>
+            <button data-val="cn">简体中文</button>
+            <button data-val="jp">日本語</button>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div class="config-label">双语上下顺序</div>
+          <div class="vn-choice-group" id="set-bilingual-order">
+            <button data-val="jp-top">日上 · 中下</button>
+            <button data-val="cn-top">中上 · 日下</button>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div class="config-label">文字呈现方式</div>
+          <div class="vn-choice-group" id="set-reveal-mode">
+            <button data-val="typewriter">丝滑逐字</button>
+            <button data-val="fade">整页淡入</button>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div class="config-label">字体与字号 <small id="val-font-size">21px</small></div>
+          <div class="config-inline-pair">
+            <div class="vn-choice-group compact" id="set-font-family">
+              <button data-val="serif">思源宋体</button>
+              <button data-val="sans">思源黑体</button>
+            </div>
+            <div class="vn-bar-slider">
+              <span class="bar-end">小</span>
+              <input id="set-font-size" type="range" min="16" max="28" step="1" />
+              <span class="bar-end">大</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div class="config-label">逐字速度 <small id="val-text-speed"></small></div>
+          <div class="vn-bar-slider">
+            <span class="bar-end">Slow</span>
+            <input id="set-text-speed" type="range" min="10" max="60" step="2" />
+            <span class="bar-end">Fast</span>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div class="config-label">自动阅读间隔 <small id="val-auto-delay"></small></div>
+          <div class="vn-bar-slider">
+            <span class="bar-end">Fast</span>
+            <input id="set-auto-delay" type="range" min="600" max="4000" step="200" />
+            <span class="bar-end">Slow</span>
+          </div>
+        </div>
+
+        <div class="config-sep"></div>
+
+        <div class="config-row">
+          <div class="config-label">配音模式</div>
+          <div class="vn-choice-group" id="set-voiced">
+            <button data-val="true">有声版（全语音）</button>
+            <button data-val="false">无声版（仅音乐音效）</button>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div class="config-label"><em>Music volume</em> 背景音乐 <small id="val-bgm-vol"></small></div>
+          <div class="vn-bar-slider">
+            <span class="bar-end">Soft</span>
+            <input id="set-bgm-vol" type="range" min="0" max="100" step="2" />
+            <span class="bar-end">Loud</span>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div class="config-label"><em>Voice volume</em> 人物语音 <small id="val-voice-vol"></small></div>
+          <div class="vn-bar-slider">
+            <span class="bar-end">Soft</span>
+            <input id="set-voice-vol" type="range" min="0" max="100" step="2" />
+            <span class="bar-end">Loud</span>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div class="config-label"><em>Effect volume</em> 环境音效 <small id="val-sfx-vol"></small></div>
+          <div class="vn-bar-slider">
+            <span class="bar-end">Soft</span>
+            <input id="set-sfx-vol" type="range" min="0" max="100" step="2" />
+            <span class="bar-end">Loud</span>
+          </div>
+        </div>
+
+        <div class="config-sep"></div>
+
+        <div class="config-row">
+          <div class="config-label">画面与辅助显示</div>
+          <div class="config-checks">
+            <label class="vn-check"><input id="set-grain" type="checkbox" /><span>细腻胶片微粒质感</span></label>
+            <label class="vn-check"><input id="set-speaker" type="checkbox" /><span>显示说话人姓名标签</span></label>
+          </div>
+        </div>
+
+        <div class="config-shortcuts">
+          <span>操作指南：左键 / Space / 滚轮下 推进 · 滚轮上 / B 历史回看 · L 切换双语/中文/日文 · R 重播语音 · A 自动阅读 · 按住 Ctrl 快进 · 右键 / H 隐藏文字 · S 存档 · F11 全屏</span>
+          <div class="config-credits">原作：Stage-Nana（片冈智） · 简体中文汉化：Key Fans Club · 双语移植版仅供免费同人交流，严禁商用</div>
+        </div>
+      </div>
+
+      <footer class="vn-screen-footer">
+        <div class="vn-footer-double-rule"></div>
+        <div class="vn-footer-actions">
+          <button class="vn-return-link" data-close-modal="modal-settings"><em>Return</em> · 返回</button>
+        </div>
+      </footer>
+    </div>
+  </aside>
+
+  <!-- Subtle notification toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
