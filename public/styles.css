@@ -903,9 +903,9 @@ body.font-sans  .line-cn { font-family: var(--font-sans-cn); }
 .vn-mini-btn {
   background: transparent;
   border: none;
-  border-bottom: 1px solid transparent;
-  padding: 2px 6px;
-  color: rgba(212, 232, 252, 0.80);
+  border-bottom: 1px solid rgba(196, 224, 252, 0.28);
+  padding: 2px 7px;
+  color: rgba(226, 240, 255, 0.88);
   font-family: var(--font-serif-cn);
   font-size: 12px;
   letter-spacing: 0.08em;
@@ -1166,6 +1166,36 @@ body.font-sans  .line-cn { font-family: var(--font-sans-cn); }
    6. SAVE / LOAD — Deep Azure Ocean + Open Horizontal Translucent Bands
    ========================================================================== */
 
+.saves-mode-tabs {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-left: 6px;
+}
+
+.saves-mode-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid transparent;
+  padding: 2px 4px 4px;
+  font-family: var(--font-serif-cn);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: rgba(204, 224, 246, 0.56);
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, text-shadow 180ms ease;
+}
+
+.saves-mode-btn:hover {
+  color: rgba(236, 246, 255, 0.92);
+}
+
+.saves-mode-btn.active {
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 0 12px rgba(170, 214, 255, 0.55);
+}
+
 .saves-list {
   flex: 1;
   overflow-y: auto;
@@ -1189,10 +1219,27 @@ body.font-sans  .line-cn { font-family: var(--font-sans-cn); }
   transition: background 200ms var(--ease-vn), border-color 180ms ease, padding-left 200ms var(--ease-vn);
 }
 
-.save-card:hover {
+.save-card.is-clickable {
+  cursor: pointer;
+}
+
+.save-card.is-clickable:hover {
   border-left-color: #ffffff;
   padding-left: 20px;
   background: linear-gradient(90deg, rgba(46, 98, 170, 0.48) 0%, rgba(28, 68, 128, 0.22) 82%, transparent 100%);
+}
+
+.save-card.is-confirm-overwrite {
+  border-left-color: #ffd88a;
+  background: linear-gradient(90deg, rgba(84, 62, 24, 0.56) 0%, rgba(44, 46, 68, 0.32) 82%, transparent 100%);
+}
+
+.save-confirm-hint {
+  font-family: var(--font-sans-cn);
+  font-size: 11.5px;
+  color: #ffe2a6;
+  letter-spacing: 0.06em;
+  margin-right: auto;
 }
 
 .save-card.is-auto {

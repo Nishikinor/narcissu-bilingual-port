@@ -256,8 +256,12 @@
     <div class="vn-modal-inner">
       <header class="vn-screen-header">
         <h2 class="vn-screen-title"><em>Save / Load</em> <span>存档与读档</span></h2>
+        <div id="saves-mode-tabs" class="saves-mode-tabs">
+          <button class="saves-mode-btn active" data-save-mode="save">存档</button>
+          <button class="saves-mode-btn" data-save-mode="load">读档</button>
+        </div>
         <div class="vn-header-rule"></div>
-        <span class="vn-header-note">本地持久化 · saves/profile.json</span>
+        <span id="saves-header-note" class="vn-header-note">点击槽位直接保存 · saves/profile.json</span>
       </header>
 
       <div id="saves-list" class="saves-list"></div>

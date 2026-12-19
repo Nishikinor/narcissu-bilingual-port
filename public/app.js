@@ -329,7 +329,7 @@
   }
 
   let saveTimer = null;
-  function persistProfile(immediate = false) {
+  function persistProfile(immediate = false, notifyOnError = false) {
     try {
       localStorage.setItem('narcissu_modern_profile', JSON.stringify(profile));
     } catch (_) {}
@@ -338,7 +338,17 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profile),
-      }).catch(() => {});
+      })
+        .then(res => {
+          if (!res.ok && notifyOnError) {
+            showToast('存档写入失败，请确认游戏目录可写', 3000);
+          }
+        })
+        .catch(() => {
+          if (notifyOnError) {
+            showToast('本地服务已断开，请重新运行启动脚本', 3000);
+          }
+        });
     };
     if (saveTimer) clearTimeout(saveTimer);
     if (immediate) doPost();
@@ -1272,7 +1282,57 @@
     renderChaptersGrid(currentChapter ? currentChapter.work : activeChapterTab);
   }
 
+  let savesModalMode = 'save';
+  let pendingOverwriteKey = null;
+  let pendingOverwriteTimer = null;
+
+  function clearPendingOverwrite() {
+    pendingOverwriteKey = null;
+    if (pendingOverwriteTimer) {
+      clearTimeout(pendingOverwriteTimer);
+      pendingOverwriteTimer = null;
+    }
+  }
+
+  function saveCurrentToSlot(key, numLabel) {
+    if (!inReader || !currentChapter) return false;
+    const work = getWorkMeta(currentChapter.work);
+    const hasSay = currentSayIndex >= 0 && currentSayEvent;
+    profile.slots[key] = {
+      chapterId: currentChapter.id,
+      eventIndex: hasSay ? currentSayIndex : 0,
+      sayNum: hasSay ? currentSayNum : 0,
+      workCn: work ? work.titleCn : '',
+      chapterCn: `${work ? work.titleCn : ''} · ${currentChapter.num} ${currentChapter.cnTitle}`,
+      snippetJp: hasSay ? stripBeat(currentSayEvent.jp).replace(/\n/g, ' ').slice(0, 64) : currentChapter.jpTitle,
+      snippetCn: hasSay ? stripBeat(currentSayEvent.cn).replace(/\n/g, ' ').slice(0, 64) : `${currentChapter.cnTitle}（章节开头）`,
+      ts: Date.now(),
+    };
+    clearPendingOverwrite();
+    persistProfile(true, true);
+    renderSavesModal();
+    showToast(`已保存到槽位 ${numLabel}`);
+    return true;
+  }
+
   function renderSavesModal() {
+    const canSave = Boolean(inReader && currentChapter);
+    if (!canSave) savesModalMode = 'load';
+
+    const modeTabs = $('saves-mode-tabs');
+    const noteEl = $('saves-header-note');
+    if (modeTabs) {
+      modeTabs.classList.toggle('hidden', !canSave);
+      modeTabs.querySelectorAll('.saves-mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.saveMode === savesModalMode);
+      });
+    }
+    if (noteEl) {
+      if (!canSave) noteEl.textContent = '点击已有存档读取进度 · 进入剧情后可保存';
+      else if (savesModalMode === 'save') noteEl.textContent = '点击任意空槽位直接保存 · 点击已有存档覆盖';
+      else noteEl.textContent = '点击任意已有存档立即读取进度';
+    }
+
     const list = $('saves-list');
     list.innerHTML = '';
 
@@ -1281,6 +1341,7 @@
     autoCard.className = 'save-card is-auto';
     if (profile.autoSave) {
       const a = profile.autoSave;
+      autoCard.classList.add('is-clickable');
       autoCard.innerHTML = `
         <div class="save-head">
           <div><span class="save-num">AUTO</span><span class="save-chap">${escapeHtml(a.workCn)} · ${escapeHtml(a.chapterCn)}</span></div>
@@ -1291,9 +1352,14 @@
           <button class="vn-mini-btn" data-load-auto="1">读取自动存档</button>
         </div>
       `;
-      autoCard.querySelector('[data-load-auto]').onclick = () => {
+      const loadAuto = () => {
         closeAllModals();
         startChapter(a.chapterId, a.eventIndex, { showIntertitle: false });
+      };
+      autoCard.onclick = loadAuto;
+      autoCard.querySelector('[data-load-auto]').onclick = (e) => {
+        e.stopPropagation();
+        loadAuto();
       };
     } else {
       autoCard.innerHTML = `
@@ -1311,8 +1377,10 @@
       const key = String(slot);
       const numLabel = String(slot).padStart(2, '0');
       const data = profile.slots[key];
+      const isConfirming = pendingOverwriteKey === key;
       const card = document.createElement('div');
       card.className = 'save-card';
+      if (isConfirming) card.classList.add('is-confirm-overwrite');
 
       if (data) {
         card.innerHTML = `
@@ -1324,36 +1392,57 @@
           <div class="save-actions"></div>
         `;
       } else {
+        const emptyHint = (canSave && savesModalMode === 'save') ? '点击此槽位保存当前进度' : '空存档槽';
         card.innerHTML = `
           <div class="save-head">
             <div><span class="save-num">${numLabel}</span><span class="save-chap" style="opacity:0.45">NO DATA</span></div>
             <span class="save-time">—</span>
           </div>
-          <div class="save-snippet" style="opacity:0.35">空存档槽</div>
+          <div class="save-snippet" style="opacity:${canSave && savesModalMode === 'save' ? '0.62' : '0.35'}">${emptyHint}</div>
           <div class="save-actions"></div>
         `;
       }
 
+      // Full-card click behavior (matches standard Galgame muscle memory!)
+      if (canSave && savesModalMode === 'save') {
+        card.classList.add('is-clickable');
+        card.onclick = () => {
+          if (!data || pendingOverwriteKey === key) {
+            saveCurrentToSlot(key, numLabel);
+          } else {
+            clearPendingOverwrite();
+            pendingOverwriteKey = key;
+            pendingOverwriteTimer = setTimeout(() => {
+              pendingOverwriteKey = null;
+              pendingOverwriteTimer = null;
+              if (!$('modal-saves').classList.contains('hidden')) renderSavesModal();
+            }, 3500);
+            renderSavesModal();
+          }
+        };
+      } else if (data) {
+        card.classList.add('is-clickable');
+        card.onclick = () => {
+          closeAllModals();
+          startChapter(data.chapterId, data.eventIndex, { showIntertitle: false });
+        };
+      }
+
       const acts = card.querySelector('.save-actions');
-      if (inReader && currentChapter && currentSayIndex >= 0 && currentSayEvent) {
+      if (isConfirming) {
+        const hint = document.createElement('span');
+        hint.className = 'save-confirm-hint';
+        hint.textContent = '再次点击确认覆盖';
+        acts.appendChild(hint);
+      }
+
+      if (canSave) {
         const btnSave = document.createElement('button');
         btnSave.className = 'vn-mini-btn';
         btnSave.textContent = data ? '覆盖保存' : '保存';
-        btnSave.onclick = () => {
-          const work = getWorkMeta(currentChapter.work);
-          profile.slots[key] = {
-            chapterId: currentChapter.id,
-            eventIndex: currentSayIndex,
-            sayNum: currentSayNum,
-            workCn: work ? work.titleCn : '',
-            chapterCn: `${work ? work.titleCn : ''} · ${currentChapter.num} ${currentChapter.cnTitle}`,
-            snippetJp: stripBeat(currentSayEvent.jp).replace(/\n/g, ' ').slice(0, 64),
-            snippetCn: stripBeat(currentSayEvent.cn).replace(/\n/g, ' ').slice(0, 64),
-            ts: Date.now(),
-          };
-          persistProfile(true);
-          renderSavesModal();
-          showToast(`已保存到槽位 ${numLabel}`);
+        btnSave.onclick = (e) => {
+          e.stopPropagation();
+          saveCurrentToSlot(key, numLabel);
         };
         acts.appendChild(btnSave);
       }
@@ -1362,7 +1451,8 @@
         const btnLoad = document.createElement('button');
         btnLoad.className = 'vn-mini-btn';
         btnLoad.textContent = '读取';
-        btnLoad.onclick = () => {
+        btnLoad.onclick = (e) => {
+          e.stopPropagation();
           closeAllModals();
           startChapter(data.chapterId, data.eventIndex, { showIntertitle: false });
         };
@@ -1371,10 +1461,13 @@
         const btnDel = document.createElement('button');
         btnDel.className = 'vn-mini-btn';
         btnDel.textContent = '删除';
-        btnDel.onclick = () => {
+        btnDel.onclick = (e) => {
+          e.stopPropagation();
+          clearPendingOverwrite();
           delete profile.slots[key];
-          persistProfile(true);
+          persistProfile(true, true);
           renderSavesModal();
+          showToast(`已删除槽位 ${numLabel}`);
         };
         acts.appendChild(btnDel);
       }
@@ -1383,7 +1476,9 @@
     }
   }
 
-  function openSaves() {
+  function openSaves(initialMode = null) {
+    clearPendingOverwrite();
+    savesModalMode = initialMode || (inReader && currentChapter ? 'save' : 'load');
     openModal('modal-saves');
     renderSavesModal();
   }
@@ -1442,7 +1537,7 @@
     };
 
     $('btn-title-chapters').onclick = openChapters;
-    $('btn-title-load').onclick = openSaves;
+    $('btn-title-load').onclick = () => openSaves('load');
     $('btn-title-settings').onclick = () => openModal('modal-settings');
     $('btn-title-exit').onclick = async () => {
       audio.stopAll();
@@ -1539,7 +1634,7 @@
       else startSkip();
     };
     $('btn-lang').onclick = cycleLangMode;
-    $('btn-saveload').onclick = openSaves;
+    $('btn-saveload').onclick = () => openSaves('save');
     $('btn-chapters').onclick = openChapters;
     $('btn-settings').onclick = () => openModal('modal-settings');
     $('btn-home').onclick = returnToTitle;
@@ -1550,6 +1645,14 @@
 
     document.querySelectorAll('#chapter-tabs .chap-tab').forEach(btn => {
       btn.onclick = () => renderChaptersGrid(btn.dataset.workTab);
+    });
+
+    document.querySelectorAll('#saves-mode-tabs .saves-mode-btn').forEach(btn => {
+      btn.onclick = () => {
+        clearPendingOverwrite();
+        savesModalMode = btn.dataset.saveMode;
+        renderSavesModal();
+      };
     });
 
     // Settings bindings
