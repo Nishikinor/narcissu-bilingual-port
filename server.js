@@ -113,9 +113,16 @@ function readProfile() {
 }
 
 function writeProfile(data) {
-  const tmp = PROFILE_PATH + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tmp, PROFILE_PATH);
+  const json = JSON.stringify(data, null, 2);
+  const tmp = `${PROFILE_PATH}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    fs.writeFileSync(tmp, json, 'utf8');
+    fs.renameSync(tmp, PROFILE_PATH);
+  } catch (err) {
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) {}
+    // Fallback to direct write on Windows if rename hits transient AV/handle lock
+    fs.writeFileSync(PROFILE_PATH, json, 'utf8');
+  }
 }
 
 // Runtime active state (can be initialized at startup OR after first-run setup UI)
